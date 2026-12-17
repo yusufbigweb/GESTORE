@@ -3,6 +3,7 @@ import { Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import AdminRoute from "./components/AdminRoute";
 
 import Body from "./components/Body";
 import Ebooks from "./Pages/Ebooks";
@@ -22,16 +23,23 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Body />} />
+
         <Route path="/ebooks" element={<Ebooks />} />
+        <Route path="/ebooks/:id" element={<EbookDetails />} />
+
         <Route path="/courses" element={<Courses />} />
         <Route path="/templates" element={<Templates />} />
-        <Route path="/ebooks/:id" element={<EbookDetails />} />
+
         <Route path="/account" element={<Account />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/admin" element={<Admin />} />
 
+        <Route path="/login" element={<Login />} />
+
+        {/* Admin Protected Route */}
+        <Route path="/admin" element={<AdminRoute />}>
+          <Route index element={<Admin />} />
+        </Route>
       </Routes>
 
       <Footer />
