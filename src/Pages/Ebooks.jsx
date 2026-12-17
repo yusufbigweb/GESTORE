@@ -1,109 +1,83 @@
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Search,
   SlidersHorizontal,
   BookOpen,
-  ShoppingCart,
   ArrowRight,
-  Star,
 } from "lucide-react";
 
-const ebooks = [
-  {
-    id: 1,
-    title: "The Art of Business",
-    category: "Business",
-    description: "Learn business strategies and build your own brand.",
-    price: 299,
-    oldPrice: 499,
-    rating: 4.8,
-    image: "https://placehold.co/400x520/00382e/ffffff?text=Business+Mastery",
-  },
-  {
-    id: 2,
-    title: "Personal Finance Guide",
-    category: "Finance",
-    description: "Understand money management and financial planning.",
-    price: 199,
-    oldPrice: 349,
-    rating: 4.7,
-    image: "https://placehold.co/400x520/172554/ffffff?text=Finance+Guide",
-  },
-  {
-    id: 3,
-    title: "Mastering Productivity",
-    category: "Self Improvement",
-    description: "Improve focus, productivity and daily habits.",
-    price: 249,
-    oldPrice: 399,
-    rating: 4.9,
-    image: "https://placehold.co/400x520/7c2d12/ffffff?text=Productivity",
-  },
-  {
-    id: 4,
-    title: "Digital Marketing Blueprint",
-    category: "Marketing",
-    description: "Learn modern digital marketing techniques.",
-    price: 349,
-    oldPrice: 599,
-    rating: 4.8,
-    image: "https://placehold.co/400x520/312e81/ffffff?text=Digital+Marketing",
-  },
-  {
-    id: 5,
-    title: "Learn Programming",
-    category: "Technology",
-    description: "A beginner-friendly guide to programming.",
-    price: 299,
-    oldPrice: 449,
-    rating: 4.6,
-    image: "https://placehold.co/400x520/164e63/ffffff?text=Programming",
-  },
-  {
-    id: 6,
-    title: "Personal Growth",
-    category: "Self Improvement",
-    description: "Develop confidence and improve yourself.",
-    price: 149,
-    oldPrice: 249,
-    rating: 4.7,
-    image: "https://placehold.co/400x520/713f12/ffffff?text=Personal+Growth",
-  },
-];
-
-const categories = [
-  "All",
-  "Business",
-  "Finance",
-  "Technology",
-  "Marketing",
-  "Self Improvement",
-];
+const API_URL = "https://gtstore-api.yusufshaikh00071.workers.dev";
 
 const Ebooks = () => {
+  const [ebooks, setEbooks] = useState([]);
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
   const [sort, setSort] = useState("featured");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredEbooks = ebooks
-    .filter((book) => {
-      const matchesSearch =
-        book.title.toLowerCase().includes(search.toLowerCase());
+  // Fetch eBooks from Cloudflare D1
+  const fetchEbooks = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-      const matchesCategory =
-        activeCategory === "All" ||
-        book.category === activeCategory;
+      const response = await fetch(`${API_URL}/api/products`);
+      const data = await response.json();
 
-      return matchesSearch && matchesCategory;
-    })
-    .sort((a, b) => {
-      if (sort === "low") return a.price - b.price;
-      if (sort === "high") return b.price - a.price;
-      if (sort === "rating") return b.rating - a.rating;
-      return a.id - b.id;
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load eBooks");
+      }
+
+      // Only published eBooks
+      const publishedEbooks = (data.products || []).filter(
+        (product) =>
+          product.category === "ebook" &&
+          product.status === "published"
+      );
+
+      setEbooks(publishedEbooks);
+    } catch (err) {
+      console.error("eBooks fetch error:", err);
+      setError(err.message || "Unable to load eBooks.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEbooks();
+  }, []);
+
+  // Search and sorting
+  const filteredEbooks = useMemo(() => {
+    const filtered = ebooks.filter((book) => {
+      const searchText = search.toLowerCase();
+
+      return (
+        (book.title || "").toLowerCase().includes(searchText) ||
+        (book.description || "").toLowerCase().includes(searchText) ||
+        (book.author || "").toLowerCase().includes(searchText)
+      );
     });
+
+    return [...filtered].sort((a, b) => {
+      if (sort === "low") {
+        return Number(a.sellingPrice) - Number(b.sellingPrice);
+      }
+
+      if (sort === "high") {
+        return Number(b.sellingPrice) - Number(a.sellingPrice);
+      }
+
+      if (sort === "newest") {
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      }
+
+      return 0;
+    });
+  }, [ebooks, search, sort]);
 
   return (
     <main className="min-h-screen bg-white text-gray-900 transition-colors dark:bg-gray-950 dark:text-white">
@@ -149,8 +123,9 @@ const Ebooks = () => {
             <h2 className="text-2xl font-bold text-[#00382E] dark:text-white">
               All eBooks
             </h2>
+
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              {filteredEbooks.length} products available
+              {loading ? "Loading..." : `${filteredEbooks.length} products available`}
             </p>
           </div>
 
@@ -164,102 +139,123 @@ const Ebooks = () => {
               className="bg-transparent text-sm outline-none dark:text-white dark:[color-scheme:dark]"
             >
               <option value="featured">Featured</option>
+              <option value="newest">Newest</option>
               <option value="low">Price: Low to High</option>
               <option value="high">Price: High to Low</option>
-              <option value="rating">Top Rated</option>
             </select>
           </div>
         </div>
 
-        {/* Categories */}
-        <div className="mt-8 flex gap-3 overflow-x-auto pb-3">
-          {categories.map((category) => (
+        {/* Loading */}
+        {loading && (
+          <div className="grid grid-cols-2 gap-5 py-10 sm:grid-cols-3 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="animate-pulse overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800"
+              >
+                <div className="aspect-[3/4] bg-gray-200 dark:bg-gray-800" />
+                <div className="space-y-3 p-4">
+                  <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-800" />
+                  <div className="h-4 w-3/4 rounded bg-gray-200 dark:bg-gray-800" />
+                  <div className="h-3 w-full rounded bg-gray-200 dark:bg-gray-800" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <div className="py-16 text-center">
+            <p className="text-sm text-red-500">{error}</p>
+
             <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-medium transition ${
-                activeCategory === category
-                  ? "bg-[#00382E] text-white"
-                  : "border border-gray-200 text-gray-600 hover:border-[#00382E] dark:border-gray-700 dark:text-gray-300"
-              }`}
+              onClick={fetchEbooks}
+              className="mt-5 rounded-lg bg-[#00382E] px-5 py-3 text-sm font-semibold text-white"
             >
-              {category}
+              Try Again
             </button>
-          ))}
-        </div>
+          </div>
+        )}
 
         {/* eBook Grid */}
-        <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {!loading && !error && (
+          <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
-          {filteredEbooks.map((book) => (
-            <div
-              key={book.id}
-              className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-1 hover:shadow-xl dark:border-gray-800 dark:bg-gray-900"
-            >
-              {/* Cover */}
-              <Link to={`/ebooks/${book.id}`}>
-                <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
-                  <img
-                    src={book.image}
-                    alt={book.title}
-                    className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-
-                  <span className="absolute left-3 top-3 rounded-md bg-[#EDAA90] px-2 py-1 text-xs font-bold text-[#00382E]">
-                    eBook
-                  </span>
-                </div>
-              </Link>
-
-              {/* Details */}
-              <div className="p-4">
-
-                <p className="text-xs font-medium text-[#EDAA90]">
-                  {book.category}
-                </p>
-
+            {filteredEbooks.map((book) => (
+              <div
+                key={book.id}
+                className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-1 hover:shadow-xl dark:border-gray-800 dark:bg-gray-900"
+              >
+                {/* Cover */}
                 <Link to={`/ebooks/${book.id}`}>
-                  <h3 className="mt-2 line-clamp-1 text-base font-bold text-[#00382E] hover:text-[#EDAA90] dark:text-white">
-                    {book.title}
-                  </h3>
+                  <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
+                    <img
+                      src={
+                        book.coverImage ||
+                        "https://placehold.co/400x520/00382e/ffffff?text=GTStore+eBook"
+                      }
+                      alt={book.title}
+                      loading="lazy"
+                      className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+
+                    <span className="absolute left-3 top-3 rounded-md bg-[#EDAA90] px-2 py-1 text-xs font-bold text-[#00382E]">
+                      eBook
+                    </span>
+                  </div>
                 </Link>
 
-                <p className="mt-2 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
-                  {book.description}
-                </p>
+                {/* Details */}
+                <div className="p-4">
 
-                <div className="mt-3 flex items-center gap-1 text-xs text-amber-500">
-                  <Star size={14} fill="currentColor" />
-                  {book.rating}
+                  {book.author && (
+                    <p className="text-xs font-medium text-[#EDAA90]">
+                      By {book.author}
+                    </p>
+                  )}
+
+                  <Link to={`/ebooks/${book.id}`}>
+                    <h3 className="mt-2 line-clamp-1 text-base font-bold text-[#00382E] hover:text-[#EDAA90] dark:text-white">
+                      {book.title}
+                    </h3>
+                  </Link>
+
+                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                    {book.description}
+                  </p>
+
+                  {/* Price */}
+                  <div className="mt-4 flex items-center gap-2">
+                    <span className="text-lg font-bold text-[#00382E] dark:text-white">
+                      ₹{Number(book.sellingPrice).toLocaleString("en-IN")}
+                    </span>
+
+                    {Number(book.regularPrice) > Number(book.sellingPrice) && (
+                      <span className="text-sm text-gray-400 line-through">
+                        ₹{Number(book.regularPrice).toLocaleString("en-IN")}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Button */}
+                  <Link
+                    to={`/ebooks/${book.id}`}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#00382E] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#EDAA90] hover:text-[#00382E]"
+                  >
+                    View Details
+                    <ArrowRight size={16} />
+                  </Link>
                 </div>
-
-                {/* Price */}
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="text-lg font-bold text-[#00382E] dark:text-white">
-                    ₹{book.price}
-                  </span>
-
-                  <span className="text-sm text-gray-400 line-through">
-                    ₹{book.oldPrice}
-                  </span>
-                </div>
-
-                {/* Button */}
-                <Link
-                  to={`/ebooks/${book.id}`}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#00382E] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#EDAA90] hover:text-[#00382E]"
-                >
-                  View Details
-                  <ArrowRight size={16} />
-                </Link>
               </div>
-            </div>
-          ))}
+            ))}
 
-        </div>
+          </div>
+        )}
 
         {/* Empty State */}
-        {filteredEbooks.length === 0 && (
+        {!loading && !error && filteredEbooks.length === 0 && (
           <div className="py-20 text-center">
             <BookOpen size={45} className="mx-auto text-gray-400" />
 
@@ -268,18 +264,19 @@ const Ebooks = () => {
             </h3>
 
             <p className="mt-2 text-sm text-gray-500">
-              Try another search or category.
+              {search
+                ? "Try another search."
+                : "New eBooks will appear here once published."}
             </p>
 
-            <button
-              onClick={() => {
-                setSearch("");
-                setActiveCategory("All");
-              }}
-              className="mt-5 font-semibold text-[#00382E] dark:text-[#EDAA90]"
-            >
-              Clear Filters
-            </button>
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="mt-5 font-semibold text-[#00382E] dark:text-[#EDAA90]"
+              >
+                Clear Search
+              </button>
+            )}
           </div>
         )}
 

@@ -12,6 +12,8 @@ import Courses from "./Pages/Courses";
 import Templates from "./Pages/Templates";
 import About from "./Pages/About";
 import Contact from "./Pages/Contact";
+import Account from "./Pages/Account";
+import Admin from "./Pages/Admin";
 
 function App() {
   return (
@@ -24,9 +26,11 @@ function App() {
         <Route path="/courses" element={<Courses />} />
         <Route path="/templates" element={<Templates />} />
         <Route path="/ebooks/:id" element={<EbookDetails />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/admin" element={<Admin />} />
 
       </Routes>
 
