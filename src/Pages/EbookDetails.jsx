@@ -9,6 +9,7 @@ import {
   Download,
   ShieldCheck,
   Zap,
+  Eye,
 } from "lucide-react";
 
 const API_URL = "https://gtstore-api.yusufshaikh00071.workers.dev";
@@ -38,7 +39,11 @@ const EbookDetails = () => {
 
       const product = data.product;
 
-      if (!product || product.category !== "ebook" || product.status !== "published") {
+      if (
+        !product ||
+        product.category !== "ebook" ||
+        product.status !== "published"
+      ) {
         throw new Error("eBook not found");
       }
 
@@ -55,12 +60,13 @@ const EbookDetails = () => {
     fetchEbook();
   }, [id]);
 
-  // Loading state
+  // Loading State
   if (loading) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-white dark:bg-gray-950">
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#00382E]" />
+
           <p className="mt-4 text-sm text-gray-500">
             Loading eBook details...
           </p>
@@ -69,7 +75,7 @@ const EbookDetails = () => {
     );
   }
 
-  // Error / Not found
+  // Error / Not Found
   if (error || !ebook) {
     return (
       <main className="flex min-h-[60vh] flex-col items-center justify-center bg-white px-6 text-center dark:bg-gray-950">
@@ -85,7 +91,7 @@ const EbookDetails = () => {
 
         <Link
           to="/ebooks"
-          className="mt-5 rounded-full bg-[#00382E] px-6 py-3 text-white"
+          className="mt-5 rounded-full bg-[#00382E] px-6 py-3 text-white transition hover:bg-[#EDAA90] hover:text-[#00382E]"
         >
           Back to eBooks
         </Link>
@@ -104,6 +110,33 @@ const EbookDetails = () => {
 
   const buyNowUrl = ebook.buyNowUrl?.trim();
 
+  // Parse actual preview images saved from Admin Dashboard
+  const previewPages = (() => {
+    try {
+      const images =
+        typeof ebook.previewImages === "string"
+          ? JSON.parse(ebook.previewImages)
+          : ebook.previewImages;
+
+      if (!Array.isArray(images)) return [];
+
+      return images
+        .filter(
+          (image) =>
+            typeof image === "string" && image.trim() !== ""
+        )
+        .slice(0, 4)
+        .map((image, index) => ({
+          image,
+          title: `Demo Page ${index + 1}`,
+        }));
+    } catch (error) {
+      console.error("Preview images parsing error:", error);
+      return [];
+    }
+  })();
+
+  // Product Benefits
   const benefits = [
     "Instant digital product access",
     "Learn at your own pace",
@@ -112,10 +145,10 @@ const EbookDetails = () => {
   ];
 
   return (
-    <main className="min-h-screen bg-white text-gray-900 transition-colors dark:bg-gray-950 dark:text-white">
+    <main className="min-h-screen overflow-hidden bg-white text-gray-900 transition-colors dark:bg-gray-950 dark:text-white">
 
       {/* Breadcrumb */}
-      <div className="mx-auto max-w-7xl px-6 pt-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
         <Link
           to="/ebooks"
           className="inline-flex items-center gap-2 text-sm text-gray-500 transition hover:text-[#00382E] dark:text-gray-400 dark:hover:text-[#EDAA90]"
@@ -126,7 +159,7 @@ const EbookDetails = () => {
       </div>
 
       {/* Product Details */}
-      <section className="mx-auto grid max-w-7xl items-start gap-12 px-6 py-12 md:grid-cols-2">
+      <section className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-2 md:gap-12">
 
         {/* Product Image */}
         <div className="mx-auto w-full max-w-md">
@@ -158,7 +191,6 @@ const EbookDetails = () => {
             {ebook.title}
           </h1>
 
-          {/* Author */}
           {ebook.author && (
             <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
               By <span className="font-semibold">{ebook.author}</span>
@@ -191,11 +223,11 @@ const EbookDetails = () => {
 
           {/* Product Information */}
           <div className="mt-7 grid grid-cols-2 gap-4 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
-
             <div>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Format
               </p>
+
               <p className="mt-1 font-semibold">
                 {ebook.format || "Digital eBook"}
               </p>
@@ -205,6 +237,7 @@ const EbookDetails = () => {
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Pages
               </p>
+
               <p className="mt-1 font-semibold">
                 {ebook.pages || "Not specified"}
               </p>
@@ -214,6 +247,7 @@ const EbookDetails = () => {
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Author
               </p>
+
               <p className="mt-1 font-semibold">
                 {ebook.author || "GTStore"}
               </p>
@@ -223,6 +257,7 @@ const EbookDetails = () => {
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Delivery
               </p>
+
               <p className="mt-1 font-semibold">
                 Digital Download
               </p>
@@ -271,8 +306,69 @@ const EbookDetails = () => {
         </div>
       </section>
 
+      {/* eBook Preview Pages */}
+      {previewPages.length > 0 && (
+        <section className="bg-[#F8F7F4] px-4 py-14 dark:bg-gray-900 sm:px-6 sm:py-16">
+          <div className="mx-auto max-w-7xl">
+
+            {/* Preview Heading */}
+            <div className="text-center">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#EDAA90]/20 px-4 py-2 text-xs font-semibold text-[#00382E] dark:text-[#EDAA90]">
+                <Eye size={15} />
+                FREE PREVIEW
+              </span>
+
+              <h2 className="mt-4 text-2xl font-bold text-[#00382E] dark:text-white sm:text-3xl">
+                Take a Look Inside
+              </h2>
+
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-gray-500 dark:text-gray-400">
+                Preview sample pages from this eBook before making your purchase.
+              </p>
+            </div>
+
+            {/* Preview Images */}
+            <div className="mt-9 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+              {previewPages.map((page, index) => (
+                <a
+                  key={index}
+                  href={page.image}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-gray-700 dark:bg-gray-800"
+                >
+                  <div className="overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
+                    <img
+                      src={page.image}
+                      alt={page.title}
+                      loading="lazy"
+                      className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 px-2 py-3">
+                    <span className="text-xs font-semibold text-gray-700 dark:text-gray-200 sm:text-sm">
+                      {page.title}
+                    </span>
+
+                    <Eye
+                      size={16}
+                      className="shrink-0 text-[#00382E] dark:text-[#EDAA90]"
+                    />
+                  </div>
+                </a>
+              ))}
+            </div>
+
+            <p className="mt-6 text-center text-xs text-gray-400">
+              Preview only. Purchase the eBook to access the complete content.
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* Benefits */}
-      <section className="bg-[#F8F7F4] px-6 py-16 dark:bg-gray-900">
+      <section className="bg-white px-4 py-14 dark:bg-gray-950 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-2xl font-bold text-[#00382E] dark:text-white">
             What You'll Get
@@ -293,7 +389,9 @@ const EbookDetails = () => {
                   className="shrink-0 text-[#00382E] dark:text-[#EDAA90]"
                 />
 
-                <span className="text-sm font-medium">{benefit}</span>
+                <span className="text-sm font-medium">
+                  {benefit}
+                </span>
               </div>
             ))}
           </div>
@@ -301,7 +399,7 @@ const EbookDetails = () => {
       </section>
 
       {/* Bottom CTA */}
-      <section className="px-6 py-16 text-center">
+      <section className="px-4 py-14 text-center sm:px-6 sm:py-16">
         <h2 className="text-2xl font-bold text-[#00382E] dark:text-white">
           Start Learning Today
         </h2>
@@ -321,7 +419,6 @@ const EbookDetails = () => {
           </a>
         )}
       </section>
-
     </main>
   );
 };

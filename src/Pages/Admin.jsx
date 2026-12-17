@@ -31,6 +31,13 @@ const emptyProduct = {
   featured: false,
   author: "",
   pages: "",
+
+  // eBook Demo Pages
+  previewImage1: "",
+  previewImage2: "",
+  previewImage3: "",
+  previewImage4: "",
+
   duration: "",
   lessons: "",
   format: "",
@@ -137,6 +144,16 @@ const Admin = () => {
         sellingPrice: Number(form.sellingPrice),
         pages: form.pages ? Number(form.pages) : null,
         lessons: form.lessons ? Number(form.lessons) : null,
+
+        // Convert 4 demo image URLs into JSON
+        previewImages: JSON.stringify(
+          [
+            form.previewImage1,
+            form.previewImage2,
+            form.previewImage3,
+            form.previewImage4,
+          ].filter((url) => url.trim() !== "")
+        ),
       };
 
       const response = await fetch(`${API_URL}/api/products`, {
@@ -157,7 +174,7 @@ const Admin = () => {
       setForm(emptyProduct);
       setActiveTab("Products");
 
-      alert("Product saved to Cloudflare D1 successfully!");
+      alert("Product saved successfully!");
     } catch (err) {
       console.error("Save product error:", err);
       alert(err.message || "Unable to save product.");
@@ -173,9 +190,12 @@ const Admin = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/api/products/${id}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(
+        `${API_URL}/api/products/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        }
+      );
 
       const data = await response.json();
 
@@ -250,7 +270,10 @@ const Admin = () => {
           <span className="ml-2 text-xs text-gray-400">ADMIN</span>
         </h1>
 
-        <button onClick={() => setSidebarOpen(!sidebarOpen)}>
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label="Toggle sidebar"
+        >
           {sidebarOpen ? <X /> : <Menu />}
         </button>
       </div>
@@ -332,7 +355,10 @@ const Admin = () => {
             </div>
 
             <div className="flex items-center gap-3">
-              <button className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+              <button
+                className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900"
+                aria-label="Notifications"
+              >
                 <Bell size={19} />
               </button>
 
@@ -549,6 +575,8 @@ const Admin = () => {
                 </h4>
 
                 <div className="grid gap-5 sm:grid-cols-2">
+
+                  {/* eBook Fields */}
                   {form.category === "ebook" && (
                     <>
                       <Field
@@ -564,6 +592,55 @@ const Admin = () => {
                         placeholder="120"
                       />
 
+                      {/* eBook Demo Pages */}
+                      <div className="sm:col-span-2 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                        <div className="mb-5">
+                          <h5 className="font-bold">
+                            eBook Demo Pages
+                          </h5>
+
+                          <p className="mt-1 text-xs text-gray-500">
+                            Add up to 4 sample pages for customers to preview.
+                          </p>
+                        </div>
+
+                        <div className="grid gap-5 sm:grid-cols-2">
+                          {[1, 2, 3, 4].map((number) => (
+                            <div key={number}>
+                              <label className="mb-2 block text-sm font-medium">
+                                Demo Page {number} Image URL
+                              </label>
+
+                              <input
+                                type="url"
+                                name={`previewImage${number}`}
+                                value={form[`previewImage${number}`] || ""}
+                                onChange={handleChange}
+                                placeholder={`https://example.com/page-${number}.jpg`}
+                                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#00382E] dark:border-gray-700 dark:bg-gray-800"
+                              />
+
+                              {form[`previewImage${number}`] && (
+                                <div className="mt-3">
+                                  <img
+                                    src={form[`previewImage${number}`]}
+                                    alt={`Demo Page ${number}`}
+                                    className="aspect-[3/4] w-28 rounded-lg border object-cover"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                  />
+
+                                  <p className="mt-1 text-xs text-green-600">
+                                    Preview URL added
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
                       <div className="sm:col-span-2">
                         <Field
                           label="PDF Download URL"
@@ -574,6 +651,7 @@ const Admin = () => {
                     </>
                   )}
 
+                  {/* Course Fields */}
                   {form.category === "course" && (
                     <>
                       <Field
@@ -599,6 +677,7 @@ const Admin = () => {
                     </>
                   )}
 
+                  {/* Template Fields */}
                   {form.category === "template" && (
                     <>
                       <Field
