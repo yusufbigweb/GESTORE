@@ -8,8 +8,6 @@ import {
   Zap,
 } from "lucide-react";
 
-// s
-
 const categories = [
   {
     title: "eBooks",
